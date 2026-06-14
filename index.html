@@ -1,0 +1,533 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Proyecto Sísifo: El Archivo de los 47.000</title>
+    <!-- Tailwind CSS para el diseño -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- Google Fonts -->
+    <link href="https://fonts.googleapis.com/css2?family=Courier+Prime:wght@400;700&family=Inter:wght@400;700&display=swap" rel="stylesheet">
+    <style>
+        body { font-family: 'Inter', sans-serif; }
+        .font-mono { font-family: 'Courier Prime', monospace; }
+        .line-through-red { text-decoration: line-through; text-decoration-color: #ef4444; text-decoration-thickness: 2px; }
+        ::-webkit-scrollbar { width: 6px; }
+        ::-webkit-scrollbar-track { background: #18181b; }
+        ::-webkit-scrollbar-thumb { background: #3f3f46; border-radius: 10px; }
+        ::-webkit-scrollbar-thumb:hover { background: #71717a; }
+        .fade-in { animation: fadeIn 0.3s ease-in; }
+        @keyframes fadeIn { from { opacity: 0; } to { opacity: 1; } }
+    </style>
+</head>
+<body class="bg-zinc-950 text-zinc-100 min-h-screen overflow-x-hidden">
+
+    <!-- PANTALLA DE INICIO -->
+    <div id="screen-home" class="fixed inset-0 z-50 flex items-center justify-center p-6 bg-zinc-950">
+        <div class="max-w-2xl w-full text-center space-y-8 p-10 bg-zinc-900 border border-zinc-800 rounded-lg shadow-2xl relative overflow-hidden">
+            <div class="absolute -top-24 -left-24 w-64 h-64 bg-red-900/10 rounded-full blur-3xl"></div>
+            <div class="relative z-10 space-y-6">
+                <span class="text-red-600 font-mono text-xs tracking-widest font-bold uppercase">Expediente Clasificado</span>
+                <h1 class="text-5xl font-mono font-bold tracking-tighter" id="game-title">PROYECTO <span class="text-red-700">SÍSIFO</span></h1>
+                <p class="text-zinc-400 font-serif italic">"47.000 nombres. 18 pistas. Una inocente."</p>
+                <div class="text-left text-zinc-300 text-sm leading-relaxed space-y-4 border-y border-zinc-800 py-6">
+                    <p><strong>Silvia Kross</strong> ha sido acusada de un crimen que no cometió. La policía ha cerrado el caso, pero Silvia dejó una lista de 47.000 sospechosos y 18 pistas ocultas.</p>
+                    <p>Uno de ellos es el verdadero asesino. Tu misión es aplicar la lógica para tachar a los inocentes y encontrar al culpable antes de que sea tarde.</p>
+                </div>
+                <button onclick="startGame()" class="w-full py-4 bg-red-800 hover:bg-red-700 text-white font-mono font-bold rounded transition-all transform hover:scale-105 active:scale-95">
+                    ABRIR ARCHIVO DE SOSPECHOSOS
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <!-- PANTALLA PRINCIPAL (JUEGO) -->
+    <div id="screen-game" class="hidden flex flex-col h-screen overflow-hidden">
+        
+        <!-- HEADER -->
+        <header class="bg-zinc-900 border-b border-red-900/30 p-4 flex justify-between items-center shadow-lg">
+            <div class="flex items-center gap-3">
+                <div class="w-2 h-2 rounded-full bg-red-600 animate-pulse"></div>
+                <h2 class="font-mono font-bold text-lg cursor-help" onclick="devClick()">SÍSIFO: ARCHIVO KROSS</h2>
+            </div>
+            <div class="flex items-center gap-4 text-xs font-mono">
+                <div class="hidden md:block text-right">
+                    <p class="text-red-500 uppercase font-bold" id="tension-msg">Iniciando análisis...</p>
+                    <p class="text-zinc-500" id="progress-text">0% Descartado</p>
+                </div>
+                <button onclick="resetGame()" class="text-red-400 hover:text-red-300 underline">Reiniciar Caso</button>
+            </div>
+        </header>
+
+        <!-- CUERPO DEL JUEGO -->
+        <div class="flex-1 flex flex-col lg:flex-row overflow-hidden">
+            
+            <!-- PANEL IZQUIERDO: PISTAS -->
+            <aside class="w-full lg:w-96 bg-zinc-900/50 border-r border-zinc-800 flex flex-col overflow-hidden">
+                <div class="p-4 bg-zinc-900 border-b border-zinc-800 font-mono text-xs font-bold text-red-500">
+                    DIARIO DE SILVIA (18 PISTAS)
+                </div>
+                <div id="clues-container" class="flex-1 overflow-y-auto p-4 space-y-4">
+                    <!-- Las pistas se generan aquí -->
+                </div>
+            </aside>
+
+            <!-- PANEL CENTRAL: EXPLORADOR -->
+            <main class="flex-1 flex flex-col overflow-hidden bg-zinc-950">
+                
+                <!-- FILTROS Y BUSQUEDA -->
+                <div class="p-4 bg-zinc-900/20 border-b border-zinc-800 space-y-4">
+                    <div class="flex flex-col md:flex-row gap-3">
+                        <div class="flex-1 bg-black border border-zinc-800 rounded flex items-center px-3 py-2">
+                            <span class="text-zinc-600 mr-2">🔎</span>
+                            <input type="text" id="search-input" oninput="handleFilter()" placeholder="Buscar por nombre o EXP-..." class="bg-transparent border-none outline-none text-sm w-full text-zinc-200">
+                        </div>
+                        <div class="flex gap-2">
+                            <button onclick="setView('book')" id="btn-book" class="px-3 py-1.5 rounded bg-red-900 text-xs font-mono">Vista Libro</button>
+                            <button onclick="setView('list')" id="btn-list" class="px-3 py-1.5 rounded bg-zinc-800 text-xs font-mono">Lista Rápida</button>
+                        </div>
+                    </div>
+                    <div class="grid grid-cols-2 md:grid-cols-4 lg:grid-cols-5 gap-2">
+                        <select id="filter-chapter" onchange="handleFilter()" class="bg-zinc-950 border border-zinc-800 text-[10px] p-2 rounded outline-none"></select>
+                        <select id="filter-profession" onchange="handleFilter()" class="bg-zinc-950 border border-zinc-800 text-[10px] p-2 rounded outline-none"></select>
+                        <select id="filter-status" onchange="handleFilter()" class="bg-zinc-950 border border-zinc-800 text-[10px] p-2 rounded outline-none">
+                            <option value="all">Ver Todos</option>
+                            <option value="active">Solo Activos</option>
+                            <option value="eliminated">Solo Tachados</option>
+                            <option value="starred">Favoritos</option>
+                        </select>
+                        <button onclick="bulkEliminate()" class="bg-red-950/40 border border-red-900 text-red-400 text-[10px] p-2 rounded hover:bg-red-900/40 transition-colors">Tachar Visibles</button>
+                    </div>
+                </div>
+
+                <!-- VISOR DE SOSPECHOSOS -->
+                <div id="suspects-view" class="flex-1 overflow-y-auto p-4 lg:p-8">
+                    <!-- Los sospechosos se renderizan aquí -->
+                </div>
+
+                <!-- PAGINACIÓN -->
+                <div class="p-3 bg-zinc-900/50 border-t border-zinc-800 flex justify-between items-center px-6">
+                    <button onclick="changePage(-1)" class="text-xs font-mono text-zinc-400 hover:text-white">← Anterior</button>
+                    <span id="page-indicator" class="text-xs font-mono text-zinc-500">Página 1</span>
+                    <button onclick="changePage(1)" class="text-xs font-mono text-zinc-400 hover:text-white">Siguiente →</button>
+                </div>
+            </main>
+        </div>
+
+        <!-- FOOTER / LOGS -->
+        <footer class="h-24 bg-zinc-900 border-t border-zinc-800 p-3 grid grid-cols-1 md:grid-cols-2 gap-4">
+            <div id="action-log" class="overflow-y-auto text-[10px] font-mono text-zinc-500 space-y-1">
+                <!-- Logs de sistema -->
+            </div>
+            <div class="hidden md:flex flex-col justify-center">
+                <div class="flex justify-between text-[10px] font-mono mb-1">
+                    <span>Integridad del Archivo</span>
+                    <span id="stats-summary">Activos: 47,000 / 47,000</span>
+                </div>
+                <div class="w-full bg-zinc-800 h-1.5 rounded-full overflow-hidden">
+                    <div id="progress-bar" class="bg-red-700 h-full transition-all" style="width: 0%"></div>
+                </div>
+            </div>
+        </footer>
+    </div>
+
+    <!-- MODAL DETALLE -->
+    <div id="modal-detail" class="hidden fixed inset-0 z-[60] bg-black/90 backdrop-blur-sm flex items-center justify-center p-4">
+        <div class="bg-stone-100 text-stone-900 w-full max-w-md rounded shadow-2xl p-6 font-mono relative">
+            <div id="modal-content">
+                <!-- Contenido del sospechoso -->
+            </div>
+            <div class="mt-6 flex flex-col gap-2">
+                <button id="btn-accuse" class="w-full py-3 bg-red-800 text-white font-bold text-sm rounded shadow-lg hover:bg-red-700">⚖️ ENVIAR INFORME DE ACUSACIÓN</button>
+                <button onclick="closeModal()" class="w-full py-2 bg-stone-300 text-stone-600 text-xs rounded">Cerrar Expediente</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- PANTALLAS FINALES -->
+    <div id="screen-victory" class="hidden fixed inset-0 z-[100] bg-zinc-950 flex items-center justify-center p-6 text-center">
+        <div class="max-w-xl space-y-6">
+            <h2 class="text-6xl text-green-500 font-mono font-bold">CASO RESUELTO</h2>
+            <p class="text-xl font-serif" id="victory-text"></p>
+            <button onclick="location.reload()" class="px-8 py-4 bg-green-800 text-white font-mono rounded">NUEVA INVESTIGACIÓN</button>
+        </div>
+    </div>
+
+    <div id="screen-defeat" class="hidden fixed inset-0 z-[100] bg-zinc-950 flex items-center justify-center p-6 text-center">
+        <div class="max-w-xl space-y-6">
+            <h2 class="text-6xl text-red-600 font-mono font-bold">INFORME FALLIDO</h2>
+            <p class="text-xl font-serif">Has acusado a un inocente. El asesino real sigue libre y Silvia ha sido condenada.</p>
+            <button onclick="hideDefeat()" class="px-8 py-4 bg-zinc-800 text-white font-mono rounded">VOLVER AL ARCHIVO</button>
+        </div>
+    </div>
+
+    <script>
+        // ==========================================
+        // LÓGICA Y DATOS
+        // ==========================================
+        const SEED = "ARCHIVO_47000_SILVIA_KROSS";
+        const TOTAL_SUSPECTS = 47000;
+        const PROFESSIONS = ["Médico", "Abogado", "Ingeniero", "Profesor", "Contador", "Artista", "Periodista", "Arquitecto", "Policía", "Comerciante"];
+        const CAPITULOS = ["La última llamada", "El callejón sin salida", "El reloj de arena", "Las llaves oxidadas", "La sombra del almacén", "La carta sin dirección", "El abrigo empapado", "La coartada rota", "El muelle de la niebla", "La ventana rota"];
+        const SURNAMES = ["Alarcon", "Barros", "Cano", "Duarte", "Figueroa", "Guzman", "Heredia", "Jara", "Kross", "Lagos", "Maldonado", "Nieto", "Olivares", "Pinto", "Reyes", "Salinas", "Tapia", "Vargas", "Vidal", "Zuniga"];
+        const NAMES_M = ["Andres", "Agustin", "Alvaro", "Cristobal", "Damian", "Esteban", "Felipe", "Gaspar", "Hernan", "Joaquin"];
+        const NAMES_F = ["Agustina", "Antonia", "Amparo", "Catalina", "Delfina", "Daniela", "Emilia", "Francisca", "Isidora", "Javiera"];
+
+        let suspects = [];
+        let killer = null;
+        let clues = [];
+        let state = {
+            view: 'book',
+            page: 1,
+            eliminated: new Set(),
+            starred: new Set(),
+            cluesUsed: new Set(),
+            revealedClues: new Set(),
+            revealedHints: {},
+            search: '',
+            filterChapter: '',
+            filterProfession: '',
+            filterStatus: 'all',
+            devMode: false,
+            devClicks: 0
+        };
+
+        // --- PRNG ---
+        function createPRNG(str) {
+            let h = 1779033703 ^ str.length;
+            for (let i = 0; i < str.length; i++) {
+                h = Math.imul(h ^ str.charCodeAt(i), 3432918353);
+                h = (h << 13) | (h >>> 19);
+            }
+            let seed = (h ^ (h >>> 16)) >>> 0;
+            return function() {
+                let t = seed += 0x6D2B79F5;
+                t = Math.imul(t ^ (t >>> 15), t | 1);
+                t ^= t + Math.imul(t ^ (t >>> 7), t | 61);
+                return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+            }
+        }
+
+        // --- INICIALIZACIÓN ---
+        function initData() {
+            const prng = createPRNG(SEED);
+            const generated = [];
+            for (let i = 0; i < TOTAL_SUSPECTS; i++) {
+                const genero = prng() > 0.5 ? 'M' : 'F';
+                const nombre = genero === 'M' ? NAMES_M[Math.floor(prng()*NAMES_M.length)] : NAMES_F[Math.floor(prng()*NAMES_F.length)];
+                const ap1 = SURNAMES[Math.floor(prng()*SURNAMES.length)];
+                const ap2 = SURNAMES[Math.floor(prng()*SURNAMES.length)];
+                const edad = Math.floor(prng() * 60) + 18;
+                const prof = PROFESSIONS[Math.floor(prng()*PROFESSIONS.length)];
+                const pagina = Math.floor(i / 40) + 1;
+                const capitulo = Math.min(10, Math.floor((pagina - 1) / 118) + 1);
+                
+                generated.push({
+                    id: i,
+                    nombre, ap1, ap2,
+                    nombreCompleto: `${nombre} ${ap1} ${ap2}`,
+                    exp: `EXP-2026-${String(i).padStart(5, '0')}`,
+                    edad, prof, genero, pagina, capitulo,
+                    col: (i % 2) + 1,
+                    fila: Math.floor((i % 40) / 2) + 1
+                });
+            }
+            suspects = generated;
+            
+            const setupPrng = createPRNG(SEED + "_KILLER");
+            killer = suspects[Math.floor(setupPrng() * TOTAL_SUSPECTS)];
+            
+            buildClues();
+            populateFilters();
+            loadState();
+        }
+
+        function buildClues() {
+            const k = killer;
+            clues = [
+                { id: 1, titulo: "Género", texto: k.genero === 'M' ? "Se halló un reloj de hombre." : "Se halló un pendiente de mujer.", check: (s) => s.genero === k.genero },
+                { id: 2, titulo: "Edad I", texto: k.edad > 40 ? "Es alguien maduro." : "Es alguien joven.", check: (s) => k.edad > 40 ? s.edad > 40 : s.edad <= 40 },
+                { id: 3, titulo: "Paridad EXP", texto: "El código termina en " + (parseInt(k.exp.slice(-1)) % 2 === 0 ? "par." : "impar."), check: (s) => (parseInt(s.exp.slice(-1)) % 2 === 0) === (parseInt(k.exp.slice(-1)) % 2 === 0) },
+                { id: 4, titulo: "Página", texto: "Está en una página " + (k.pagina % 2 === 0 ? "par." : "impar."), check: (s) => (s.pagina % 2 === 0) === (k.pagina % 2 === 0) },
+                { id: 5, titulo: "Nombre", texto: "El nombre empieza por " + ("AEIOU".includes(k.nombre[0]) ? "vocal." : "consonante."), check: (s) => "AEIOU".includes(s.nombre[0]) === "AEIOU".includes(k.nombre[0]) },
+                { id: 6, titulo: "Capítulo", texto: "No está en el capítulo 1 ni en el 10.", check: (s) => s.capitulo !== 1 && s.capitulo !== 10 },
+                { id: 7, titulo: "Profesión", texto: ["Médico", "Policía", "Abogado"].includes(k.prof) ? "Es una profesión de alto rango." : "Es una profesión común.", check: (s) => ["Médico", "Policía", "Abogado"].includes(s.prof) === ["Médico", "Policía", "Abogado"].includes(k.prof) },
+                { id: 8, titulo: "Fila", texto: "No está en la primera ni última fila de la página.", check: (s) => s.fila !== 1 && s.fila !== 20 },
+                { id: 9, titulo: "Apellido", texto: k.ap1.length > 5 ? "Apellido largo." : "Apellido corto.", check: (s) => (s.ap1.length > 5) === (k.ap1.length > 5) },
+                { id: 10, titulo: "Columna", texto: "Está en la columna " + k.col, check: (s) => s.col === k.col },
+                { id: 11, titulo: "Edad II", texto: "Edad " + (k.edad % 2 === 0 ? "par." : "impar."), check: (s) => (s.edad % 2 === 0) === (k.edad % 2 === 0) },
+                { id: 12, titulo: "Capítulo II", texto: "Está en un capítulo par.", check: (s) => s.capitulo % 2 === 0 },
+                { id: 13, titulo: "Letras", texto: "Su primer apellido contiene la 'A'.", check: (s) => s.ap1.toLowerCase().includes('a') },
+                { id: 14, titulo: "Posición", texto: "Está en la mitad inferior de la página.", check: (s) => s.fila > 10 },
+                { id: 15, titulo: "Nombre II", texto: "El nombre tiene más de 5 letras.", check: (s) => s.nombre.length > 5 },
+                { id: 16, titulo: "EXP II", texto: "El año del expediente es par.", check: (s) => parseInt(s.exp.split('-')[1]) % 2 === 0 },
+                { id: 17, titulo: "Apellido II", texto: "Sus dos apellidos empiezan por distinta letra.", check: (s) => s.ap1[0] !== s.ap2[0] },
+                { id: 18, titulo: "Final", texto: "Edad exacta: " + k.edad, check: (s) => s.edad === k.edad }
+            ];
+        }
+
+        // --- UI ---
+        function populateFilters() {
+            const capSel = document.getElementById('filter-chapter');
+            capSel.innerHTML = '<option value="">Todos los Capítulos</option>';
+            CAPITULOS.forEach((c, i) => capSel.innerHTML += `<option value="${i+1}">Cap. ${i+1}: ${c}</option>`);
+            
+            const profSel = document.getElementById('filter-profession');
+            profSel.innerHTML = '<option value="">Todas las Profesiones</option>';
+            PROFESSIONS.forEach(p => profSel.innerHTML += `<option value="${p}">${p}</option>`);
+        }
+
+        function renderClues() {
+            const container = document.getElementById('clues-container');
+            container.innerHTML = '';
+            clues.forEach(clue => {
+                const isRevealed = state.revealedClues.has(clue.id);
+                const isUsed = state.cluesUsed.has(clue.id);
+                container.innerHTML += `
+                    <div class="p-3 bg-zinc-900 border ${isUsed ? 'border-zinc-800 opacity-50' : 'border-zinc-800'} rounded text-xs space-y-2">
+                        <div class="flex justify-between items-center">
+                            <span class="text-red-500 font-bold">#${clue.id} ${clue.titulo}</span>
+                            <input type="checkbox" ${isUsed ? 'checked' : ''} onchange="toggleClueUsed(${clue.id})" class="accent-red-600">
+                        </div>
+                        <p class="italic text-zinc-400">"${isRevealed ? clue.texto : 'Contenido codificado...'}"</p>
+                        ${!isRevealed ? `<button onclick="revealClue(${clue.id})" class="text-[10px] text-zinc-500 hover:text-white underline">Descifrar</button>` : ''}
+                    </div>
+                `;
+            });
+        }
+
+        function renderSuspects() {
+            const container = document.getElementById('suspects-view');
+            container.innerHTML = '';
+            
+            let list = [];
+            if (state.view === 'book') {
+                const start = (state.page - 1) * 40;
+                list = suspects.slice(start, start + 40);
+                document.getElementById('page-indicator').innerText = `Página ${state.page} de 1175`;
+                
+                // Vista de Libro (2 columnas)
+                const grid = document.createElement('div');
+                grid.className = "grid grid-cols-1 md:grid-cols-2 gap-4 max-w-4xl mx-auto bg-stone-100 p-6 rounded shadow-xl text-stone-900 font-mono text-xs";
+                
+                list.forEach(s => {
+                    const el = document.createElement('div');
+                    const isEliminated = state.eliminated.has(s.id);
+                    el.className = `p-1 cursor-pointer hover:bg-stone-200 flex justify-between ${isEliminated ? 'line-through-red text-stone-400' : ''}`;
+                    el.onclick = () => showDetail(s.id);
+                    el.innerHTML = `<span>${s.nombreCompleto}</span><span class="text-[9px] opacity-50">${s.exp.slice(-5)}</span>`;
+                    grid.appendChild(el);
+                });
+                container.appendChild(grid);
+
+            } else {
+                // Vista de Lista (Filtrada)
+                const filtered = getFilteredList();
+                const totalPages = Math.ceil(filtered.length / 50);
+                const start = (state.page - 1) * 50;
+                list = filtered.slice(start, start + 50);
+                document.getElementById('page-indicator').innerText = `Página ${state.page} de ${totalPages || 1}`;
+
+                const table = document.createElement('table');
+                table.className = "w-full text-xs font-mono border-collapse";
+                table.innerHTML = `<tr class="border-b border-zinc-800 text-zinc-500 text-left">
+                    <th class="p-2">EXP</th><th>Nombre</th><th>Info</th><th>Acción</th>
+                </tr>`;
+                list.forEach(s => {
+                    const isEliminated = state.eliminated.has(s.id);
+                    const row = document.createElement('tr');
+                    row.className = `border-b border-zinc-900 ${isEliminated ? 'opacity-30' : ''}`;
+                    row.innerHTML = `
+                        <td class="p-2">${s.exp.slice(-9)}</td>
+                        <td class="font-bold cursor-pointer" onclick="showDetail(${s.id})">${s.nombreCompleto}</td>
+                        <td>${s.prof} | ${s.edad}a</td>
+                        <td><button onclick="toggleEliminate(${s.id})" class="text-red-500">${isEliminated ? 'Restaurar' : 'Tachar'}</button></td>
+                    `;
+                    table.appendChild(row);
+                });
+                container.appendChild(table);
+            }
+            updateStats();
+        }
+
+        function getFilteredList() {
+            const q = state.search.toLowerCase();
+            return suspects.filter(s => {
+                if (q && !s.nombreCompleto.toLowerCase().includes(q) && !s.exp.toLowerCase().includes(q)) return false;
+                if (state.filterChapter && s.capitulo != state.filterChapter) return false;
+                if (state.filterProfession && s.prof != state.filterProfession) return false;
+                if (state.filterStatus === 'active' && state.eliminated.has(s.id)) return false;
+                if (state.filterStatus === 'eliminated' && !state.eliminated.has(s.id)) return false;
+                if (state.filterStatus === 'starred' && !state.starred.has(s.id)) return false;
+                return true;
+            });
+        }
+
+        // --- CONTROLADORES ---
+        function startGame() {
+            document.getElementById('screen-home').classList.add('hidden');
+            document.getElementById('screen-game').classList.remove('hidden');
+            pushLog("Sincronizando archivos con terminal remota...");
+            renderClues();
+            renderSuspects();
+        }
+
+        function changePage(dir) {
+            state.page += dir;
+            if (state.page < 1) state.page = 1;
+            renderSuspects();
+        }
+
+        function setView(v) {
+            state.view = v;
+            state.page = 1;
+            document.getElementById('btn-book').className = v === 'book' ? "px-3 py-1.5 rounded bg-red-900 text-xs font-mono" : "px-3 py-1.5 rounded bg-zinc-800 text-xs font-mono";
+            document.getElementById('btn-list').className = v === 'list' ? "px-3 py-1.5 rounded bg-red-900 text-xs font-mono" : "px-3 py-1.5 rounded bg-zinc-800 text-xs font-mono";
+            renderSuspects();
+        }
+
+        function handleFilter() {
+            state.search = document.getElementById('search-input').value;
+            state.filterChapter = document.getElementById('filter-chapter').value;
+            state.filterProfession = document.getElementById('filter-profession').value;
+            state.filterStatus = document.getElementById('filter-status').value;
+            state.page = 1;
+            renderSuspects();
+        }
+
+        function toggleEliminate(id) {
+            if (state.eliminated.has(id)) state.eliminated.delete(id);
+            else state.eliminated.add(id);
+            saveState();
+            renderSuspects();
+        }
+
+        function bulkEliminate() {
+            const list = getFilteredList();
+            list.forEach(s => state.eliminated.add(s.id));
+            pushLog(`Descarte masivo: ${list.length} nombres tachados.`);
+            saveState();
+            renderSuspects();
+        }
+
+        function revealClue(id) {
+            state.revealedClues.add(id);
+            pushLog(`Desencriptando nota #${id}...`);
+            saveState();
+            renderClues();
+        }
+
+        function toggleClueUsed(id) {
+            if (state.cluesUsed.has(id)) state.cluesUsed.delete(id);
+            else state.cluesUsed.add(id);
+            saveState();
+            renderClues();
+        }
+
+        function showDetail(id) {
+            const s = suspects[id];
+            const isEliminated = state.eliminated.has(s.id);
+            const content = document.getElementById('modal-content');
+            content.innerHTML = `
+                <p class="text-[10px] text-stone-500 mb-4">EXPEDIENTE Nº ${s.exp}</p>
+                <h3 class="text-2xl font-bold border-b border-stone-300 pb-2 mb-4">${s.nombreCompleto}</h3>
+                <div class="grid grid-cols-2 gap-4 text-xs">
+                    <div>
+                        <p><strong>Edad:</strong> ${s.edad} años</p>
+                        <p><strong>Género:</strong> ${s.genero}</p>
+                        <p><strong>Oficio:</strong> ${s.prof}</p>
+                    </div>
+                    <div>
+                        <p><strong>Página:</strong> ${s.pagina}</p>
+                        <p><strong>Fila:</strong> ${s.fila} | <strong>Col:</strong> ${s.col}</p>
+                    </div>
+                </div>
+            `;
+            document.getElementById('modal-detail').classList.remove('hidden');
+            document.getElementById('btn-accuse').onclick = () => accuse(s);
+        }
+
+        function closeModal() {
+            document.getElementById('modal-detail').classList.add('hidden');
+        }
+
+        function accuse(s) {
+            if (s.id === killer.id) {
+                document.getElementById('screen-victory').classList.remove('hidden');
+                document.getElementById('victory-text').innerText = `Has encontrado a ${s.nombreCompleto}. Silvia Kross será libre mañana mismo.`;
+            } else {
+                document.getElementById('screen-defeat').classList.remove('hidden');
+            }
+        }
+
+        function hideDefeat() {
+            document.getElementById('screen-defeat').classList.add('hidden');
+            closeModal();
+        }
+
+        function pushLog(txt) {
+            const log = document.getElementById('action-log');
+            const time = new Date().toLocaleTimeString();
+            log.innerHTML = `<div><span class="text-zinc-700">[${time}]</span> ${txt}</div>` + log.innerHTML;
+        }
+
+        function updateStats() {
+            const activeCount = TOTAL_SUSPECTS - state.eliminated.size;
+            const perc = Math.floor((state.eliminated.size / TOTAL_SUSPECTS) * 100);
+            document.getElementById('stats-summary').innerText = `Activos: ${activeCount.toLocaleString()} / 47,000`;
+            document.getElementById('progress-bar').style.width = perc + "%";
+            document.getElementById('progress-text').innerText = perc + "% Descartado";
+            
+            const msg = document.getElementById('tension-msg');
+            if (activeCount === 1) msg.innerText = "¡OBJETIVO LOCALIZADO!";
+            else if (activeCount < 10) msg.innerText = "CERCO FINAL ESTABLECIDO";
+            else if (activeCount < 100) msg.innerText = "ANÁLISIS CRÍTICO EN CURSO";
+            else if (activeCount < 1000) msg.innerText = "RUIDO REDUCIDO SIGNIFICATIVAMENTE";
+            else msg.innerText = "INVESTIGACIÓN EN PROCESO";
+        }
+
+        // --- PERSISTENCIA ---
+        function saveState() {
+            const data = {
+                eliminated: Array.from(state.eliminated),
+                starred: Array.from(state.starred),
+                cluesUsed: Array.from(state.cluesUsed),
+                revealedClues: Array.from(state.revealedClues)
+            };
+            localStorage.setItem('sisifo_save', JSON.stringify(data));
+        }
+
+        function loadState() {
+            const saved = localStorage.getItem('sisifo_save');
+            if (saved) {
+                const data = JSON.parse(saved);
+                state.eliminated = new Set(data.eliminated);
+                state.starred = new Set(data.starred);
+                state.cluesUsed = new Set(data.cluesUsed);
+                state.revealedClues = new Set(data.revealedClues);
+                pushLog("Progreso cargado desde memoria local.");
+            }
+        }
+
+        function resetGame() {
+            if (confirm("¿Borrar toda la investigación actual?")) {
+                localStorage.removeItem('sisifo_save');
+                location.reload();
+            }
+        }
+
+        function devClick() {
+            state.devClicks++;
+            if (state.devClicks >= 7) {
+                console.log("ACCESO DEV: El asesino es ", killer);
+                alert("CONSOLA: El asesino es " + killer.nombreCompleto + " (ID: " + killer.id + ")");
+                state.devClicks = 0;
+            }
+        }
+
+        // --- INICIO ---
+        window.onload = initData;
+
+    </script>
+</body>
+</html>
